@@ -1,0 +1,22 @@
+version: "3.9"
+
+services:
+  agent-firewall:
+    image: ghcr.io/agentfirewall/agent-firewall:latest
+    # build: .   # uncomment to build locally
+    ports:
+      - "8080:8080"   # proxy (point your OPENAI_BASE_URL here)
+      - "9090:9090"   # metrics (Prometheus)
+    environment:
+      - AFW_UPSTREAM=https://api.openai.com       # or any OpenAI-compatible endpoint
+      - AFW_BUDGET_USD=2.00                        # max $ per session (default policy)
+      - AFW_MAX_ROUNDS=10                          # max LLM turns per session
+      - AFW_MAX_DEPTH=4                            # max agent nesting depth
+      - AFW_ALERT_WEBHOOK=${SLACK_WEBHOOK_URL:-}   # optional Slack/Discord webhook
+    volumes:
+      - ./config.yaml:/etc/agent-firewall/config.yaml:ro   # optional policy overrides
+      - afw-data:/var/lib/agent-firewall                   # audit logs
+    restart: unless-stopped
+
+volumes:
+  afw-data:
